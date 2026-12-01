@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090f1e">
+  <title>QR Empresarial</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <main class="shell">
+    <section id="authView" class="auth-wrap">
+      <div class="brand-mark">QR</div>
+      <p class="eyebrow">PLATAFORMA DE GESTIÓN</p>
+      <h1>QR <span>Empresarial</span></h1>
+      <p class="muted auth-copy">Administra tus empresas y crea códigos QR que puedes actualizar cuando quieras.</p>
+      <form id="authForm" class="panel auth-panel">
+        <h2 id="authTitle">Bienvenido</h2>
+        <label>Correo electrónico<input id="email" type="email" autocomplete="email" placeholder="admin@empresa.com" required></label>
+        <label>Contraseña<input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Mínimo 6 caracteres" required></label>
+        <button id="authSubmit" class="btn primary full" type="submit">Iniciar sesión</button>
+        <p id="authMessage" class="message"></p>
+        <button id="toggleAuth" class="link-btn" type="button">¿No tienes cuenta? Crear administrador</button>
+      </form>
+      <p class="tiny muted">Acceso privado · Tus datos se almacenan en tu proyecto Supabase</p>
+    </section>
+
+    <section id="appView" class="app hidden">
+      <aside class="sidebar">
+        <div class="side-brand"><div class="brand-mark small">QR</div><div><b>QR Empresarial</b><small>CONTROL CENTER</small></div></div>
+        <nav>
+          <button class="nav-item active" data-tab="overview">◫ <span>Resumen</span></button>
+          <button class="nav-item" data-tab="companies">▦ <span>Empresas</span></button>
+          <button class="nav-item" data-tab="codes">▣ <span>Códigos QR</span></button>
+        </nav>
+        <div class="side-bottom"><div class="user-chip"><div class="avatar">A</div><div class="user-details"><b id="userEmail">Administrador</b><small>Cuenta privada</small></div></div><button id="logoutBtn" class="btn ghost full">Cerrar sesión</button></div>
+      </aside>
+
+      <div class="main-area">
+        <header class="topbar"><div><p class="eyebrow">PANEL DE ADMINISTRACIÓN</p><h1 id="pageTitle">Resumen general</h1></div><div class="top-actions"><span class="status-dot">Sistema conectado</span><button class="btn primary" id="quickCreate">＋ Crear código QR</button></div></header>
+
+        <section id="overviewTab" class="tab-content">
+          <div class="welcome"><div><p class="eyebrow">CENTRO DE CONTROL</p><h2>Todo bajo control.</h2><p class="muted">Administra tus empresas y mantén tus enlaces actualizados desde un solo lugar.</p></div><div class="welcome-icon">⌁</div></div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-icon violet">▦</div><p>Empresas registradas</p><strong id="statCompanies">0</strong><small>En tu cartera</small></article>
+            <article class="stat-card"><div class="stat-icon cyan">▣</div><p>Códigos QR</p><strong id="statQrs">0</strong><small>Generados</small></article>
+            <article class="stat-card"><div class="stat-icon green">↗</div><p>QR activos</p><strong id="statActive">0</strong><small>Disponibles para escaneo</small></article>
+            <article class="stat-card"><div class="stat-icon orange">⌁</div><p>Escaneos registrados</p><strong id="statScans">0</strong><small>Actividad acumulada</small></article>
+          </div>
+          <div class="panel section-panel"><div class="section-heading"><div><h3>Actividad reciente</h3><p class="muted">Tus últimos códigos creados</p></div><button class="link-btn" data-goto="codes">Ver todos →</button></div><div id="recentList" class="empty-state">Aún no hay códigos QR. Crea el primero para comenzar.</div></div>
+        </section>
+
+        <section id="companiesTab" class="tab-content hidden">
+          <div class="section-heading"><div><h2>Empresas</h2><p class="muted">Organiza los negocios asociados a tus códigos.</p></div><button id="addCompanyBtn" class="btn primary">＋ Nueva empresa</button></div>
+          <div id="companiesList" class="card-list"></div>
+        </section>
+
+        <section id="codesTab" class="tab-content hidden">
+          <div class="section-heading"><div><h2>Códigos QR</h2><p class="muted">Crea, administra y descarga tus códigos dinámicos.</p></div><button id="addQrBtn" class="btn primary">＋ Nuevo código</button></div>
+          <div class="toolbar"><input id="qrSearch" type="search" placeholder="Buscar por nombre o empresa…"><select id="qrFilter"><option value="all">Todos los estados</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></div>
+          <div id="qrList" class="card-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="companyDialog" class="modal">
+    <form id="companyForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">DIRECTORIO</p><h2 id="companyDialogTitle">Nueva empresa</h2></div><button type="button" class="icon-btn" data-close="companyDialog">×</button></div>
+      <input type="hidden" id="companyId">
+      <label>Nombre comercial<input id="companyName" required maxlength="120" placeholder="Ej. Comercializadora del Centro"></label>
+      <label>Correo de contacto<input id="companyEmail" type="email" placeholder="contacto@empresa.com"></label>
+      <label>Teléfono<input id="companyPhone" type="tel" placeholder="55 1234 5678"></label>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close="companyDialog">Cancelar</button><button class="btn primary" type="submit">Guardar empresa</button></div><p id="companyMessage" class="message"></p>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog" class="modal">
+    <form id="qrForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">GENERADOR DINÁMICO</p><h2 id="qrDialogTitle">Nuevo código QR</h2></div><button type="button" class="icon-btn" data-close="qrDialog">×</button></div>
+      <input type="hidden" id="qrId">
+      <label>Empresa<select id="qrCompany" required></select></label>
+      <label>Nombre o propósito<input id="qrName" required maxlength="120" placeholder="Ej. Menú digital"></label>
+      <label>URL de destino<input id="qrDestination" type="url" required placeholder="https://www.empresa.com"></label>
+      <div class="hint">Puedes cambiar esta dirección después. El QR impreso conservará el mismo enlace.</div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close="qrDialog">Cancelar</button><button class="btn primary" type="submit">Guardar código</button></div><p id="qrMessage" class="message"></p>
+    </form>
+  </dialog>
+
+  <dialog id="previewDialog" class="modal preview-modal">
+    <div class="modal-head"><div><p class="eyebrow">CÓDIGO DINÁMICO</p><h2 id="previewTitle">Tu código QR</h2></div><button type="button" class="icon-btn" data-close="previewDialog">×</button></div>
+    <div id="qrCanvas" class="qr-canvas"></div><p id="qrPermanentUrl" class="permanent-url"></p>
+    <div class="modal-actions"><button id="copyQrUrl" class="btn ghost">Copiar enlace</button><button id="downloadQr" class="btn primary">Descargar PNG</button></div>
+  </dialog>
+  <div id="toast" class="toast"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
