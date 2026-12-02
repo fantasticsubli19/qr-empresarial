@@ -18,6 +18,12 @@
   let isSignup = false;
   let currentQrUrl = "";
 
+  // Reconoce estados booleanos y de texto
+  const isActive = status =>
+    status === true ||
+    status === "true" ||
+    status === "active";
+
   const toast = msg => {
     const el = $("toast");
     el.textContent = msg;
@@ -163,8 +169,11 @@
 
     $("statCompanies").textContent = companies.length;
     $("statQrs").textContent = qrs.length;
+
+    // Cuenta correctamente los QR activos
     $("statActive").textContent =
-      qrs.filter(x => x.status === "active").length;
+      qrs.filter(x => isActive(x.status)).length;
+
     $("statScans").textContent = s.count ?? 0;
 
     if (h.error) {
@@ -214,30 +223,38 @@
     const list = qrs.filter(q =>
       (q.name + " " + (q.companies?.business_name || ""))
         .toLowerCase().includes(term) &&
-      (filter === "all" || q.status === filter)
+      (
+        filter === "all" ||
+        (filter === "active" && isActive(q.status)) ||
+        (filter === "inactive" && !isActive(q.status))
+      )
     );
 
     $("qrList").innerHTML = list.length
-      ? list.map(q => `
-        <article class="qr-card">
-          <div class="qr-symbol">▣</div>
-          <div class="card-main">
-            <b>${escapeHtml(q.name)}</b>
-            <small>${escapeHtml(q.companies?.business_name || "Empresa")} · ${escapeHtml(q.destination_url)}</small>
-          </div>
-          <span class="badge ${q.status === "active" ? "" : "off"}">
-            ${q.status === "active" ? "Activo" : "Inactivo"}
-          </span>
-          <div class="card-actions">
-            <button class="mini-btn" data-qr-preview="${q.id}">Ver / descargar</button>
-            <button class="mini-btn" data-qr-edit="${q.id}">Editar</button>
-            <button class="mini-btn" data-qr-toggle="${q.id}">
-              ${q.status === "active" ? "Desactivar" : "Activar"}
-            </button>
-            <button class="mini-btn danger" data-qr-delete="${q.id}">Eliminar</button>
-          </div>
-        </article>
-      `).join("")
+      ? list.map(q => {
+          const active = isActive(q.status);
+
+          return `
+            <article class="qr-card">
+              <div class="qr-symbol">▣</div>
+              <div class="card-main">
+                <b>${escapeHtml(q.name)}</b>
+                <small>${escapeHtml(q.companies?.business_name || "Empresa")} · ${escapeHtml(q.destination_url)}</small>
+              </div>
+              <span class="badge ${active ? "" : "off"}">
+                ${active ? "Activo" : "Inactivo"}
+              </span>
+              <div class="card-actions">
+                <button class="mini-btn" data-qr-preview="${q.id}">Ver / descargar</button>
+                <button class="mini-btn" data-qr-edit="${q.id}">Editar</button>
+                <button class="mini-btn" data-qr-toggle="${q.id}">
+                  ${active ? "Desactivar" : "Activar"}
+                </button>
+                <button class="mini-btn danger" data-qr-delete="${q.id}">Eliminar</button>
+              </div>
+            </article>
+          `;
+        }).join("")
       : '<div class="panel empty-state">No hay códigos que coincidan con la búsqueda.</div>';
   }
 
@@ -245,18 +262,22 @@
     const list = qrs.slice(0, 4);
 
     $("recentList").innerHTML = list.length
-      ? list.map(q => `
-        <div class="company-card">
-          <div class="qr-symbol">▣</div>
-          <div class="card-main">
-            <b>${escapeHtml(q.name)}</b>
-            <small>${escapeHtml(q.companies?.business_name || "Empresa")}</small>
-          </div>
-          <span class="badge ${q.status === "active" ? "" : "off"}">
-            ${q.status === "active" ? "Activo" : "Inactivo"}
-          </span>
-        </div>
-      `).join("")
+      ? list.map(q => {
+          const active = isActive(q.status);
+
+          return `
+            <div class="company-card">
+              <div class="qr-symbol">▣</div>
+              <div class="card-main">
+                <b>${escapeHtml(q.name)}</b>
+                <small>${escapeHtml(q.companies?.business_name || "Empresa")}</small>
+              </div>
+              <span class="badge ${active ? "" : "off"}">
+                ${active ? "Activo" : "Inactivo"}
+              </span>
+            </div>
+          `;
+        }).join("")
       : "Aún no hay códigos QR. Crea el primero para comenzar.";
   }
 
@@ -512,7 +533,7 @@
 
       const r = await client.from("qr_codes")
         .update({
-          status: q.status === "active" ? "inactive" : "active",
+          status: !isActive(q.status),
           updated_at: new Date().toISOString()
         })
         .eq("id", q.id);
@@ -571,5 +592,6 @@
 
   init();
 })();
+
 
 
