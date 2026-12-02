@@ -28,8 +28,8 @@
         <button id="authSubmit" class="btn primary full" type="submit">Iniciar sesión</button>
         <p id="authMessage" class="message"></p>
 
-        <!-- Oculto: el acceso es exclusivo del administrador -->
-        <button id="toggleAuth" class="link-btn" type="button" hidden>
+        <!-- Acceso exclusivo del administrador -->
+        <button id="toggleAuth" class="link-btn" type="button" hidden style="display:none !important;">
           Crear administrador
         </button>
       </form>
@@ -181,4 +181,57 @@
       <input type="hidden" id="companyId">
       <label>Nombre comercial<input id="companyName" required maxlength="120" placeholder="Ej. Comercializadora del Centro"></label>
       <label>Correo de contacto<input id="companyEmail" type="email" placeholder="contacto@empresa.com"></label>
-      <label>Teléfono<input id="companyPhone" type="tel
+      <label>Teléfono<input id="companyPhone" type="tel" placeholder="55 1234 5678"></label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close="companyDialog">Cancelar</button>
+        <button class="btn primary" type="submit">Guardar empresa</button>
+      </div>
+      <p id="companyMessage" class="message"></p>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog" class="modal">
+    <form id="qrForm" method="dialog">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">GENERADOR DINÁMICO</p>
+          <h2 id="qrDialogTitle">Nuevo código QR</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close="qrDialog">×</button>
+      </div>
+      <input type="hidden" id="qrId">
+      <label>Empresa<select id="qrCompany" required></select></label>
+      <label>Nombre o propósito<input id="qrName" required maxlength="120" placeholder="Ej. Menú digital"></label>
+      <label>URL de destino<input id="qrDestination" type="url" required placeholder="https://www.empresa.com"></label>
+      <div class="hint">Puedes cambiar esta dirección después. El QR impreso conservará el mismo enlace.</div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" data-close="qrDialog">Cancelar</button>
+        <button class="btn primary" type="submit">Guardar código</button>
+      </div>
+      <p id="qrMessage" class="message"></p>
+    </form>
+  </dialog>
+
+  <dialog id="previewDialog" class="modal preview-modal">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">CÓDIGO DINÁMICO</p>
+        <h2 id="previewTitle">Tu código QR</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close="previewDialog">×</button>
+    </div>
+    <div id="qrCanvas" class="qr-canvas"></div>
+    <p id="qrPermanentUrl" class="permanent-url"></p>
+    <div class="modal-actions">
+      <button id="copyQrUrl" class="btn ghost">Copiar enlace</button>
+      <button id="downloadQr" class="btn primary">Descargar PNG</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+```
