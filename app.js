@@ -14,8 +14,7 @@
   let user = null;
   let companies = [];
   let qrs = [];
-  let scans = [];
-  let scanHistoryError = "";
+  let scanEvents = [];
   let isSignup = false;
   let currentQrUrl = "";
 
@@ -26,17 +25,19 @@
     setTimeout(() => el.classList.remove("show"), 2600);
   };
 
-  const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
+  const escapeHtml = s =>
+    String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c]));
 
-  const slug = () => "qr-" + Array.from(
-    crypto.getRandomValues(new Uint8Array(8))
-  ).map(x => x.toString(16).padStart(2, "0")).join("");
+  const slug = () =>
+    "qr-" + Array.from(crypto.getRandomValues(new Uint8Array(8)))
+      .map(x => x.toString(16).padStart(2, "0"))
+      .join("");
 
   const showAuth = () => {
     $("authView").classList.remove("hidden");
@@ -74,12 +75,18 @@
 
   $("toggleAuth").addEventListener("click", () => {
     isSignup = !isSignup;
-    $("authTitle").textContent = isSignup ? "Crear administrador" : "Bienvenido";
-    $("authSubmit").textContent = isSignup ? "Crear cuenta" : "Iniciar sesión";
+    $("authTitle").textContent = isSignup
+      ? "Crear administrador"
+      : "Bienvenido";
+    $("authSubmit").textContent = isSignup
+      ? "Crear cuenta"
+      : "Iniciar sesión";
     $("toggleAuth").textContent = isSignup
       ? "Ya tengo cuenta · Iniciar sesión"
       : "¿No tienes cuenta? Crear administrador";
-    $("password").autocomplete = isSignup ? "new-password" : "current-password";
+    $("password").autocomplete = isSignup
+      ? "new-password"
+      : "current-password";
     $("authMessage").textContent = "";
   });
 
@@ -158,16 +165,21 @@
     $("statQrs").textContent = qrs.length;
     $("statActive").textContent =
       qrs.filter(x => x.status === "active").length;
+    $("statScans").textContent = s.count ?? 0;
 
-    $("statScans").textContent = s.error ? "—" : (s.count ?? 0);
-
-    scans = h.data || [];
-    scanHistoryError = h.error ? h.error.message : "";
+    if (h.error) {
+      scanEvents = [];
+      $("scanHistoryList").innerHTML =
+        '<div class="panel empty-state">No se pudo consultar el historial: ' +
+        escapeHtml(h.error.message) + '</div>';
+    } else {
+      scanEvents = h.data || [];
+      renderHistory();
+    }
 
     renderCompanies();
     renderQrs();
     renderRecent();
-    renderScanHistory();
     fillCompanySelect();
   }
 
@@ -248,56 +260,36 @@
       : "Aún no hay códigos QR. Crea el primero para comenzar.";
   }
 
-  function renderScanHistory() {
+  function renderHistory() {
     const el = $("scanHistoryList");
 
-    if (scanHistoryError) {
-      el.innerHTML = `
-        <div class="panel empty-state">
-          No se pudo cargar el historial: ${escapeHtml(scanHistoryError)}
-        </div>
-      `;
+    if (!scanEvents.length) {
+      el.innerHTML =
+        '<div class="panel empty-state">Todavía no hay escaneos registrados.</div>';
       return;
     }
 
-    if (!scans.length) {
-      el.innerHTML = `
-        <div class="panel empty-state">
-          Todavía no hay escaneos registrados. Cuando alguien escanee uno de tus códigos QR, aparecerá aquí.
-        </div>
-      `;
-      return;
-    }
-
-    const qrById = new Map(qrs.map(q => [q.id, q]));
-
-    el.innerHTML = scans.map(scan => {
-      const qr = qrById.get(scan.qr_code_id);
-      const qrName = qr?.name || "Código QR no disponible";
-      const companyName = qr?.companies?.business_name || "Empresa no disponible";
-
-      const date = scan.scanned_at
-        ? new Date(scan.scanned_at)
+    el.innerHTML = scanEvents.map(event => {
+      const qr = qrs.find(q => q.id === event.qr_code_id);
+      const date = event.scanned_at
+        ? new Date(event.scanned_at)
         : null;
 
-      const dateText = date && !Number.isNaN(date.getTime())
+      const dateText = date && !isNaN(date.getTime())
         ? date.toLocaleString("es-MX", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit"
+            dateStyle: "medium",
+            timeStyle: "short"
           })
         : "Fecha no disponible";
 
       return `
         <article class="company-card">
-          <div class="qr-symbol">◷</div>
+          <div class="qr-symbol">▣</div>
           <div class="card-main">
-            <b>${escapeHtml(qrName)}</b>
-            <small>${escapeHtml(companyName)} · ${escapeHtml(dateText)}</small>
+            <b>${escapeHtml(qr?.name || "Código QR")}</b>
+            <small>${escapeHtml(qr?.companies?.business_name || "Empresa no disponible")}</small>
           </div>
-          <span class="badge">Escaneo</span>
+          <span class="badge">${escapeHtml(dateText)}</span>
         </article>
       `;
     }).join("");
@@ -310,9 +302,8 @@
   }
 
   function switchTab(tab) {
-    document.querySelectorAll(".tab-content").forEach(x =>
-      x.classList.add("hidden")
-    );
+    document.querySelectorAll(".tab-content")
+      .forEach(x => x.classList.add("hidden"));
 
     $(tab + "Tab").classList.remove("hidden");
 
@@ -325,7 +316,7 @@
       companies: "Empresas",
       codes: "Códigos QR",
       history: "Historial de escaneos"
-    })[tab] || "QR Empresarial";
+    })[tab];
   }
 
   document.querySelectorAll(".nav-item").forEach(b =>
@@ -346,7 +337,8 @@
     $("companyName").value = c?.business_name || "";
     $("companyEmail").value = c?.contact_email || "";
     $("companyPhone").value = c?.phone || "";
-    $("companyDialogTitle").textContent = c ? "Editar empresa" : "Nueva empresa";
+    $("companyDialogTitle").textContent =
+      c ? "Editar empresa" : "Nueva empresa";
     $("companyMessage").textContent = "";
     $("companyDialog").showModal();
   }
@@ -390,7 +382,9 @@
       const c = companies.find(x => x.id === del.dataset.companyDelete);
 
       if (confirm(`¿Eliminar ${c.business_name} y sus códigos asociados?`)) {
-        const r = await client.from("companies").delete().eq("id", c.id);
+        const r = await client.from("companies")
+          .delete()
+          .eq("id", c.id);
 
         if (r.error) {
           toast(r.error.message);
@@ -415,7 +409,8 @@
     $("qrCompany").value = q?.company_id || companies[0].id;
     $("qrName").value = q?.name || "";
     $("qrDestination").value = q?.destination_url || "";
-    $("qrDialogTitle").textContent = q ? "Editar código QR" : "Nuevo código QR";
+    $("qrDialogTitle").textContent =
+      q ? "Editar código QR" : "Nuevo código QR";
     $("qrMessage").textContent = "";
     $("qrDialog").showModal();
   }
@@ -429,7 +424,9 @@
 
     try {
       parsed = new URL(dest);
-      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        throw new Error();
+      }
     } catch {
       $("qrMessage").textContent =
         "Introduce una dirección web válida (http o https).";
@@ -467,7 +464,8 @@
       return "";
     }
 
-    return cfg.redirectFunctionUrl + "?slug=" + encodeURIComponent(q.slug);
+    return cfg.redirectFunctionUrl +
+      "?slug=" + encodeURIComponent(q.slug);
   }
 
   async function preview(q) {
@@ -531,7 +529,9 @@
       const q = qrs.find(x => x.id === dl.dataset.qrDelete);
 
       if (confirm(`¿Eliminar el código “${q.name}”?`)) {
-        const r = await client.from("qr_codes").delete().eq("id", q.id);
+        const r = await client.from("qr_codes")
+          .delete()
+          .eq("id", q.id);
 
         if (r.error) {
           toast(r.error.message);
@@ -571,4 +571,5 @@
 
   init();
 })();
+
 
